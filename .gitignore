@@ -1,0 +1,31 @@
+# Gradle build artifacts
+.gradle/
+build/
+out/
+
+# IDE files
+.idea/
+*.iml
+*.ipr
+*.iws
+.classpath
+.project
+.settings/
+.vscode/
+*.code-workspace
+
+# Fabric / Minecraft dev
+run/
+.cache/
+remappedSrc/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Compiled class files
+*.class
+
+# JAR files (keep the wrapper jar)
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
