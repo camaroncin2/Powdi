@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "com.powdi.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "client": [
+    "WorldRendererMixin",
+    "ChunkBuilderMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

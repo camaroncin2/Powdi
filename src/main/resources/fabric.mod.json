@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "powdi",
+  "version": "${version}",
+  "name": "Powdi",
+  "description": "GPU-accelerated rendering optimization mod for Minecraft 1.20.x. Offloads rendering work from CPU to GPU for improved performance.",
+  "authors": [
+    "camaroncin2"
+  ],
+  "contact": {
+    "homepage": "https://github.com/camaroncin2/Powdi",
+    "sources": "https://github.com/camaroncin2/Powdi"
+  },
+  "license": "MIT",
+  "icon": "assets/powdi/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "main": [
+      "com.powdi.PowdiMod"
+    ],
+    "client": [
+      "com.powdi.PowdiClientMod"
+    ]
+  },
+  "mixins": [
+    "powdi.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.14.21",
+    "fabric-api": "*",
+    "minecraft": "~1.20",
+    "java": ">=17"
+  },
+  "suggests": {
+    "sodium": "*"
+  }
+}
