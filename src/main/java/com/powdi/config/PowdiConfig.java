@@ -28,6 +28,9 @@ public class PowdiConfig {
     // Chunk optimization
     private boolean enableChunkOptimization = true;
 
+    // Entity optimization
+    private boolean enableEntityOptimization = true;
+
     // Draw call reduction
     private boolean enableDrawCallReduction = true;
 
@@ -99,6 +102,14 @@ public class PowdiConfig {
 
     public void setEnableChunkOptimization(boolean enableChunkOptimization) {
         this.enableChunkOptimization = enableChunkOptimization;
+    }
+
+    public boolean isEnableEntityOptimization() {
+        return enableEntityOptimization;
+    }
+
+    public void setEnableEntityOptimization(boolean enableEntityOptimization) {
+        this.enableEntityOptimization = enableEntityOptimization;
     }
 
     public boolean isEnableDrawCallReduction() {

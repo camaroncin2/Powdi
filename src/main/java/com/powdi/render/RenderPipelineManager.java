@@ -5,13 +5,15 @@ import com.powdi.config.PowdiConfig;
 import com.powdi.gpu.GpuCapabilities;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.util.math.Vec3d;
 
 /**
  * Central coordinator for all Powdi rendering optimizations.
  *
  * <p>This class is the single entry-point used by Mixins to interact with the
  * optimization pipeline.  Individual subsystems ({@link GpuBatchRenderer},
- * {@link ChunkRenderOptimizer}, {@link DrawCallReducer}) can be toggled
+ * {@link ChunkRenderOptimizer}, {@link ChunkLoadOptimizer},
+ * {@link EntityRenderOptimizer}, {@link DrawCallReducer}) can be toggled
  * independently at runtime.
  */
 @Environment(EnvType.CLIENT)
@@ -21,6 +23,8 @@ public class RenderPipelineManager {
 
     private GpuBatchRenderer batchRenderer;
     private ChunkRenderOptimizer chunkOptimizer;
+    private ChunkLoadOptimizer chunkLoadOptimizer;
+    private EntityRenderOptimizer entityOptimizer;
     private DrawCallReducer drawCallReducer;
 
     private boolean initialized = false;
@@ -53,9 +57,19 @@ public class RenderPipelineManager {
                 batchRenderer.initialize(caps.isInstancingSupported());
             }
 
-            // Chunk optimizer (CPU-side, always available)
+            // Chunk render optimizer (CPU-side, always available)
             if (config.isEnableChunkOptimization()) {
                 chunkOptimizer = ChunkRenderOptimizer.getInstance();
+            }
+
+            // GPU-informed chunk load / build prioritizer
+            if (config.isEnableChunkOptimization()) {
+                chunkLoadOptimizer = ChunkLoadOptimizer.getInstance();
+            }
+
+            // Entity render optimizer
+            if (config.isEnableEntityOptimization()) {
+                entityOptimizer = EntityRenderOptimizer.getInstance();
             }
 
             // Draw call reducer
@@ -84,13 +98,25 @@ public class RenderPipelineManager {
     public void beginFrame(float[] viewProjectionMatrix) {
         if (!initialized || fallbackMode) return;
 
+        net.minecraft.client.MinecraftClient mc = net.minecraft.client.MinecraftClient.getInstance();
+        if (mc.getCameraEntity() == null) return;
+
+        Vec3d cameraPos = mc.getCameraEntity().getPos();
+        Vec3d lookDir = mc.getCameraEntity().getRotationVec(1.0F);
+
+        // Update chunk render optimizer
         if (chunkOptimizer != null) {
-            // Pass current camera position from Minecraft client
-            net.minecraft.client.MinecraftClient mc = net.minecraft.client.MinecraftClient.getInstance();
-            if (mc.getCameraEntity() != null) {
-                chunkOptimizer.beginFrame(viewProjectionMatrix,
-                        mc.getCameraEntity().getPos());
-            }
+            chunkOptimizer.beginFrame(viewProjectionMatrix, cameraPos);
+        }
+
+        // Update chunk load optimizer (uses camera + look direction)
+        if (chunkLoadOptimizer != null) {
+            chunkLoadOptimizer.beginFrame(cameraPos, lookDir);
+        }
+
+        // Update entity render optimizer (uses same frustum data)
+        if (entityOptimizer != null) {
+            entityOptimizer.beginFrame(viewProjectionMatrix, cameraPos);
         }
     }
 
@@ -131,6 +157,8 @@ public class RenderPipelineManager {
 
     public GpuBatchRenderer getBatchRenderer() { return batchRenderer; }
     public ChunkRenderOptimizer getChunkOptimizer() { return chunkOptimizer; }
+    public ChunkLoadOptimizer getChunkLoadOptimizer() { return chunkLoadOptimizer; }
+    public EntityRenderOptimizer getEntityOptimizer() { return entityOptimizer; }
     public DrawCallReducer getDrawCallReducer() { return drawCallReducer; }
 
     public boolean isInitialized() { return initialized; }
@@ -143,6 +171,8 @@ public class RenderPipelineManager {
         PowdiMod.LOGGER.info("[Powdi] Pipeline status:");
         PowdiMod.LOGGER.info("[Powdi]   GPU Batching:          {}", cfg.isEnableGpuBatching() && batchRenderer != null ? "ON" : "OFF");
         PowdiMod.LOGGER.info("[Powdi]   Chunk Optimization:    {}", cfg.isEnableChunkOptimization() && chunkOptimizer != null ? "ON" : "OFF");
+        PowdiMod.LOGGER.info("[Powdi]   Chunk Load Opt.:       {}", cfg.isEnableChunkOptimization() && chunkLoadOptimizer != null ? "ON" : "OFF");
+        PowdiMod.LOGGER.info("[Powdi]   Entity Optimization:   {}", cfg.isEnableEntityOptimization() && entityOptimizer != null ? "ON" : "OFF");
         PowdiMod.LOGGER.info("[Powdi]   Draw Call Reduction:   {}", cfg.isEnableDrawCallReduction() && drawCallReducer != null ? "ON" : "OFF");
         PowdiMod.LOGGER.info("[Powdi]   Render Dist. Opt.:     {}", cfg.isRenderDistanceOptimization() ? "ON" : "OFF");
         PowdiMod.LOGGER.info("[Powdi]   Indirect Rendering:    {}", drawCallReducer != null && drawCallReducer.isIndirectAvailable() ? "ON" : "OFF/UNSUPPORTED");
