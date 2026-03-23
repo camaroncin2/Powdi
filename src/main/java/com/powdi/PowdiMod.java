@@ -25,6 +25,7 @@ public class PowdiMod implements ModInitializer {
         LOGGER.info("[Powdi] Powdi initialized successfully.");
         LOGGER.info("[Powdi] GPU Batching: {}", PowdiConfig.getInstance().isEnableGpuBatching());
         LOGGER.info("[Powdi] Chunk Optimization: {}", PowdiConfig.getInstance().isEnableChunkOptimization());
+        LOGGER.info("[Powdi] Entity Optimization: {}", PowdiConfig.getInstance().isEnableEntityOptimization());
         LOGGER.info("[Powdi] Draw Call Reduction: {}", PowdiConfig.getInstance().isEnableDrawCallReduction());
     }
 }
