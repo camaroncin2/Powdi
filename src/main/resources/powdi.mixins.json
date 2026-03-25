@@ -5,9 +5,15 @@
   "client": [
     "WorldRendererMixin",
     "ChunkBuilderMixin",
-    "EntityRendererMixin"
+    "ChunkCullingMixin",
+    "ChunkInfoAccessor",
+    "EntityRendererMixin",
+    "RenderLayerOptMixin",
+    "BlockEntityRendererMixin",
+    "WindowMixin",
+    "VertexBufferAccessor"
   ],
   "injectors": {
-    "defaultRequire": 1
+    "defaultRequire": 0
   }
 }

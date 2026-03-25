@@ -72,14 +72,17 @@ public class ChunkRenderOptimizer {
 
         // Frustum culling
         if (!isChunkInFrustum(chunkPos)) {
+            PerformanceMonitor.getInstance().addChunksCulled(1);
             return false;
         }
 
         // Occlusion: skip fully underground solid chunks that cannot be viewed
         if (isOccluded(chunkPos)) {
+            PerformanceMonitor.getInstance().addChunksCulled(1);
             return false;
         }
 
+        PerformanceMonitor.getInstance().addChunksRendered(1);
         return true;
     }
 

@@ -17,6 +17,8 @@ import java.nio.IntBuffer;
 import java.util.ArrayDeque;
 import java.util.Deque;
 
+import com.powdi.render.PerformanceMonitor;
+
 /**
  * Reduces the total number of CPU→GPU draw calls by:
  * <ol>
@@ -127,6 +129,7 @@ public class DrawCallReducer {
         GL43.glMultiDrawArraysIndirect(GL11.GL_TRIANGLES, 0L, commandCount, 0);
         GL15.glBindBuffer(GL40.GL_DRAW_INDIRECT_BUFFER, 0);
 
+        PerformanceMonitor.getInstance().addIndirectDrawCommands(commandCount);
         commandCount = 0;
     }
 

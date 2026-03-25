@@ -51,11 +51,23 @@ java {
 
     sourceCompatibility = JavaVersion.VERSION_17
     targetCompatibility = JavaVersion.VERSION_17
+
+    // Auto-download Java 17 when system JDK is a different version
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
 }
 
 jar {
     from('LICENSE') {
         rename { "${it}_${project.base.archivesName.get()}" }
+    }
+}
+
+// Force all JavaExec tasks (including Loom's runClient) to use Java 17
+tasks.withType(JavaExec).configureEach {
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(17)
     }
 }
 

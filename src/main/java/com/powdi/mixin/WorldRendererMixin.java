@@ -1,11 +1,10 @@
 package com.powdi.mixin;
 
-import com.powdi.render.ChunkRenderOptimizer;
+import com.powdi.PowdiMod;
 import com.powdi.render.RenderPipelineManager;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.render.Camera;
-import net.minecraft.client.render.Frustum;
 import net.minecraft.client.render.WorldRenderer;
 import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Mixin;
@@ -24,9 +23,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(value = WorldRenderer.class, priority = 900)
 public abstract class WorldRendererMixin {
 
-    /**
-     * Called at the beginning of {@link WorldRenderer#render} to start the Powdi frame.
-     */
+    // Reuse per-frame—render thread only, no concurrency concern
+    @org.spongepowered.asm.mixin.Unique
+    private static final Matrix4f powdi$vpMatrix = new Matrix4f();
+    @org.spongepowered.asm.mixin.Unique
+    private static final float[] powdi$vpArray = new float[16];
+
     @Inject(
             method = "render",
             at = @At("HEAD")
@@ -42,17 +44,18 @@ public abstract class WorldRendererMixin {
             org.joml.Matrix4f projectionMatrix,
             CallbackInfo ci) {
 
-        RenderPipelineManager pipeline = RenderPipelineManager.getInstance();
-        if (!pipeline.isInitialized() || pipeline.isFallbackMode()) return;
+        try {
+            RenderPipelineManager pipeline = RenderPipelineManager.getInstance();
 
-        // Build view-projection matrix as a float[16] array for frustum extraction
-        Matrix4f vp = new Matrix4f(projectionMatrix);
-        vp.mul(matrices.peek().getPositionMatrix());
+            // Reuse static matrix and array to avoid GC pressure
+            powdi$vpMatrix.set(projectionMatrix);
+            powdi$vpMatrix.mul(matrices.peek().getPositionMatrix());
+            powdi$vpMatrix.get(powdi$vpArray);
 
-        float[] vpArray = new float[16];
-        vp.get(vpArray);
-
-        pipeline.beginFrame(vpArray);
+            pipeline.beginFrame(powdi$vpArray);
+        } catch (Exception e) {
+            PowdiMod.LOGGER.error("[Powdi] Error in render head hook: {}", e.getMessage());
+        }
     }
 
     /**
@@ -73,9 +76,13 @@ public abstract class WorldRendererMixin {
             org.joml.Matrix4f projectionMatrix,
             CallbackInfo ci) {
 
-        RenderPipelineManager pipeline = RenderPipelineManager.getInstance();
-        if (!pipeline.isInitialized() || pipeline.isFallbackMode()) return;
+        try {
+            RenderPipelineManager pipeline = RenderPipelineManager.getInstance();
+            if (!pipeline.isInitialized() || pipeline.isFallbackMode()) return;
 
-        pipeline.endFrame();
+            pipeline.endFrame();
+        } catch (Exception e) {
+            PowdiMod.LOGGER.error("[Powdi] Error in render tail hook: {}", e.getMessage());
+        }
     }
 }

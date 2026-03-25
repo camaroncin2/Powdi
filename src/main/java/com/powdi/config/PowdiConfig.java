@@ -43,6 +43,9 @@ public class PowdiConfig {
     // GPU memory limit in megabytes
     private int gpuMemoryLimit = 512;
 
+    // Performance overlay (toggled with F4 in-game)
+    private boolean enablePerformanceOverlay = false;
+
     /**
      * Returns the singleton config instance.
      */
@@ -142,5 +145,13 @@ public class PowdiConfig {
 
     public void setGpuMemoryLimit(int gpuMemoryLimit) {
         this.gpuMemoryLimit = gpuMemoryLimit;
+    }
+
+    public boolean isEnablePerformanceOverlay() {
+        return enablePerformanceOverlay;
+    }
+
+    public void setEnablePerformanceOverlay(boolean enablePerformanceOverlay) {
+        this.enablePerformanceOverlay = enablePerformanceOverlay;
     }
 }

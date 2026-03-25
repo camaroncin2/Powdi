@@ -139,6 +139,11 @@ public class GpuBatchRenderer {
         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, 0);
         GL30.glBindVertexArray(0);
 
+        // Report stats to performance monitor
+        PerformanceMonitor perf = PerformanceMonitor.getInstance();
+        perf.addBatchedDrawCalls(pendingRequests.size());
+        perf.addVerticesSubmitted(totalVertices);
+
         pendingRequests.clear();
     }
 

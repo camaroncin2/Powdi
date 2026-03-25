@@ -1,0 +1,82 @@
+#version 430
+
+// Powdi – GPU-driven chunk culling compute shader
+// Inspired by Nvidium's GPU-side visibility pipeline.
+//
+// Performs in one dispatch:
+//   1. Behind-camera culling (XZ dot product)
+//   2. Fog-edge culling (distance-based)
+//   3. Multi-tier LOD classification (per-layer visibility mask)
+//
+// Output: 4-bit visibility mask per chunk
+//   bit 0 = solid, bit 1 = cutout_mipped, bit 2 = cutout, bit 3 = translucent
+
+layout(local_size_x = 256) in;
+
+layout(std430, binding = 0) readonly buffer ChunkPositions {
+    vec4 chunkCenters[];   // xyz = chunk section center, w = unused
+};
+
+layout(std430, binding = 1) readonly buffer CullingParams {
+    vec4 cameraPos;        // xyz = camera world position
+    vec4 cameraLook;       // x = lookDirX (XZ), y = lookDirZ (XZ)
+    vec4 distThresholds;   // x = safeDistSq, y = medDistSq, z = veryFarDistSq, w = fogEdgeSq
+    vec4 lodThresholds;    // x = cutoutMipDistSq, y = cutoutDistSq, z = translucentDistSq
+};
+
+layout(std430, binding = 2) writeonly buffer VisibilityOutput {
+    int visibilityMask[];
+};
+
+uniform int uChunkCount;
+
+void main() {
+    uint idx = gl_GlobalInvocationID.x;
+    if (idx >= uint(uChunkCount)) return;
+
+    vec3 center = chunkCenters[idx].xyz;
+    vec3 cam    = cameraPos.xyz;
+    float lookX = cameraLook.x;
+    float lookZ = cameraLook.y;
+
+    float dx = center.x - cam.x;
+    float dy = center.y - cam.y;
+    float dz = center.z - cam.z;
+    float distSqXZ = dx * dx + dz * dz;
+    float distSq3D = distSqXZ + dy * dy;
+
+    float safeSq    = distThresholds.x;
+    float medSq     = distThresholds.y;
+    float veryFarSq = distThresholds.z;
+    float fogSq     = distThresholds.w;
+
+    // Safe zone: never cull, all layers visible
+    if (distSq3D < safeSq) {
+        visibilityMask[idx] = 0xF;
+        return;
+    }
+
+    // Behind-camera culling (XZ plane)
+    float dotXZ = dx * lookX + dz * lookZ;
+
+    if (distSqXZ > veryFarSq) {
+        float distXZ = sqrt(distSqXZ);
+        if (dotXZ < 0.17 * distXZ) { visibilityMask[idx] = 0; return; }
+    } else if (distSqXZ > medSq) {
+        if (dotXZ < 0.0) { visibilityMask[idx] = 0; return; }
+    } else {
+        float distXZ = sqrt(distSqXZ);
+        if (dotXZ < -0.3 * distXZ) { visibilityMask[idx] = 0; return; }
+    }
+
+    // Fog-edge culling
+    if (distSqXZ > fogSq) { visibilityMask[idx] = 0; return; }
+
+    // LOD: determine which render layers this chunk should draw
+    int mask = 1; // bit 0: solid always on
+    if (distSqXZ <= lodThresholds.x) mask |= 2;  // bit 1: cutout_mipped
+    if (distSqXZ <= lodThresholds.y) mask |= 4;  // bit 2: cutout
+    if (distSqXZ <= lodThresholds.z) mask |= 8;  // bit 3: translucent
+
+    visibilityMask[idx] = mask;
+}
